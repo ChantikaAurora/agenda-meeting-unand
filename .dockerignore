@@ -1,0 +1,49 @@
+# ============================================================
+#  File yang tidak perlu ikut ke dalam image Docker.
+#  Tujuannya: image kecil + tidak membocorkan file sensitif.
+# ============================================================
+
+.git
+.gitignore
+.github
+.idea
+.vscode
+.dockerignore
+Dockerfile
+docker-compose*.yml
+
+# Environment & rahasia
+.env
+.env.*
+!.env.example
+
+# Dependency lokal (di-install ulang di dalam image)
+vendor/
+node_modules/
+
+# File runtime & data lokal
+runtime/*
+storage/*
+!storage/.htaccess
+web/assets/*
+web/uploads/*
+# Kecuali .htaccess pelindung: kalau operator memindahkan file lama ke sini
+# (mis. saat migrasi dari versi lama), akses web langsung tetap ditolak.
+!web/uploads/.htaccess
+
+# Dokumentasi & tooling lokal
+docs/
+vagrant/
+Vagrantfile
+tests/
+codeception.yml
+c3.php
+web/index-test.php
+phpstan.neon
+phpcs.xml.dist
+README.md
+*.md
+
+# Sampah OS
+.DS_Store
+Thumbs.db
