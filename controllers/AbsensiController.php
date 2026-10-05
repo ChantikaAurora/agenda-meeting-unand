@@ -30,6 +30,36 @@ class AbsensiController extends Controller
     /** Durasi jendela rate limit (detik). */
     private const LOOKUP_WINDOW = 60;
 
+    /**
+     * Maksimum percobaan submit absensi per IP dalam satu jendela waktu.
+     *
+     * Endpoint submit bersifat publik (dipakai peserta yang memindai QR),
+     * tetapi setiap submit yang berhasil menulis satu baris `absensi` dan
+     * satu berkas tanda tangan ke disk. Tanpa pembatasan, satu sumber bisa
+     * membanjiri daftar hadir dengan data palsu sekaligus menghabiskan
+     * penyimpanan server.
+     *
+     * Ambang dibuat cukup longgar agar rapat dengan banyak peserta yang
+     * terhubung ke satu jaringan/WiFi (satu IP publik) tetap dapat absen,
+     * namun tetap memutus percobaan berulang otomatis.
+     */
+    private const SUBMIT_MAX_ATTEMPTS = 30;
+
+    /** Durasi jendela rate limit submit per IP (detik). */
+    private const SUBMIT_WINDOW = 60;
+
+    /**
+     * Maksimum percobaan submit untuk satu nomor identitas.
+     *
+     * Melengkapi batas per IP: peserta asli hanya perlu absen sekali,
+     * sehingga percobaan berulang dengan nomor identitas yang sama
+     * (mis. mengisi ulang form terus-menerus) dibatasi.
+     */
+    private const SUBMIT_IDENTITY_MAX_ATTEMPTS = 5;
+
+    /** Durasi jendela rate limit submit per identitas (detik). */
+    private const SUBMIT_IDENTITY_WINDOW = 600;
+
     public function behaviors()
     {
         return array_merge(parent::behaviors(), [
@@ -80,6 +110,35 @@ class AbsensiController extends Controller
     {
         $request = Yii::$app->request;
 
+        /*
+         * ============================================================
+         * RATE LIMIT PER IP
+         * ============================================================
+         *
+         * Dicek paling awal (sebelum query database) supaya percobaan
+         * berulang otomatis langsung diputus tanpa membebani server.
+         *
+         * Endpoint ini publik dan menulis data ke database + disk, jadi
+         * tanpa pembatasan bisa dipakai membanjiri daftar hadir dengan
+         * absensi palsu dan menghabiskan penyimpanan.
+         */
+        $ipLimiter = new RateLimiter(
+            'absensi-submit-ip:' . $request->userIP,
+            self::SUBMIT_MAX_ATTEMPTS,
+            self::SUBMIT_WINDOW
+        );
+
+        if (!$ipLimiter->allow()) {
+            Yii::$app->response->statusCode = 429;
+            Yii::$app->response->headers->set('Retry-After', (string) $ipLimiter->retryAfter());
+
+            return $this->render('error', [
+                'message' =>
+                    'Terlalu banyak percobaan absensi dari jaringan ini. '
+                    . 'Silakan coba lagi beberapa saat lagi.',
+            ]);
+        }
+
         $token = (string) $request->post('token');
 
         $agenda = $this->findAgendaByToken($token);
@@ -94,6 +153,43 @@ class AbsensiController extends Controller
         $model->load($request->post());
 
         $model->agenda_id = $agenda->agenda_id;
+
+        /*
+         * ============================================================
+         * RATE LIMIT PER NOMOR IDENTITAS
+         * ============================================================
+         *
+         * Peserta asli cukup mengisi form sekali. Batas ini mencegah
+         * satu nomor identitas mengirim ulang form berkali-kali.
+         */
+        $identitasInput = trim(
+            (string) $model->identitas_number
+        );
+
+        if ($identitasInput !== '') {
+            $identitasLimiter = new RateLimiter(
+                'absensi-submit-identitas:' . mb_strtolower($identitasInput),
+                self::SUBMIT_IDENTITY_MAX_ATTEMPTS,
+                self::SUBMIT_IDENTITY_WINDOW
+            );
+
+            if (!$identitasLimiter->allow()) {
+                Yii::$app->response->statusCode = 429;
+                Yii::$app->response->headers->set('Retry-After', (string) $identitasLimiter->retryAfter());
+
+                Yii::$app->session->setFlash(
+                    'error',
+                    'Terlalu banyak percobaan absensi untuk nomor identitas ini. '
+                    . 'Silakan coba lagi beberapa saat lagi.'
+                );
+
+                return $this->render('scan', [
+                    'model' => $model,
+                    'agenda' => $agenda,
+                    'token' => $token,
+                ]);
+            }
+        }
 
         /*
          * ============================================================
