@@ -11,21 +11,24 @@ final class UserTest extends \Codeception\Test\Unit
     public function testFindUserById()
     {
         /** @var User $user */
-        $user = User::findIdentity(100);
+        $user = User::findByUsername('admin');
 
         verify($user)->notEmpty();
-        verify($user->username)->equals('admin');
-        verify(User::findIdentity(999))->empty();
+
+        $byId = User::findIdentity($user->user_id);
+
+        verify($byId)->notEmpty();
+        verify($byId->username)->equals('admin');
+        verify(User::findIdentity(999999))->empty();
     }
 
     public function testFindUserByAccessToken()
     {
-        /** @var User $user */
-        $user = User::findIdentityByAccessToken('100-token');
+        // Aplikasi ini sengaja tidak mendukung login lewat access token.
+        // Pastikan kontraknya tetap terjaga (NotSupportedException).
+        $this->expectException(\yii\base\NotSupportedException::class);
 
-        verify($user)->notEmpty();
-        verify($user->username)->equals('admin');
-        verify(User::findIdentityByAccessToken('non-existing'))->empty();
+        User::findIdentityByAccessToken('100-token');
     }
 
     public function testFindUserByUsername()
@@ -45,8 +48,8 @@ final class UserTest extends \Codeception\Test\Unit
         /** @var User $user */
         $user = User::findByUsername('admin');
 
-        verify($user->validateAuthKey('test100key'))->notEmpty();
-        verify($user->validateAuthKey('test102key'))->empty();
+        verify($user->validateAuthKey($user->auth_key))->true();
+        verify($user->validateAuthKey('salah-sekali'))->false();
     }
 
     public function testNotulenCanManageAgenda()
@@ -56,6 +59,22 @@ final class UserTest extends \Codeception\Test\Unit
 
         verify($user)->notEmpty();
         verify($user->can('manageAgenda'))->true();
+        verify($user->can('viewAgenda'))->true();
+        // Notulen bukan administrator, jadi tidak boleh mengelola unit/lokasi.
+        verify($user->can('manageUnitLokasi'))->false();
+    }
+
+    public function testAdministrasiHasFullPermissions()
+    {
+        /** @var User $user */
+        $user = User::findByUsername('admin');
+
+        verify($user)->notEmpty();
+        verify($user->can('manageAgenda'))->true();
+        verify($user->can('manageUnitLokasi'))->true();
+        verify($user->can('manageMember'))->true();
+        verify($user->can('manageLampiran'))->true();
+        verify($user->can('viewLaporan'))->true();
         verify($user->can('viewAgenda'))->true();
     }
 }

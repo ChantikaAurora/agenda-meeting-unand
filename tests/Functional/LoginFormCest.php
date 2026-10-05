@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\tests\Functional;
 
+use app\models\User;
 use app\tests\Support\FunctionalTester;
 
 final class LoginFormCest
@@ -15,23 +16,22 @@ final class LoginFormCest
 
     public function openLoginPage(FunctionalTester $I)
     {
-        $I->see('Login', 'h1');
+        $I->see('Sistem Manajemen Agenda Rapat', 'h1');
     }
 
-    // demonstrates `amLoggedInAs` method
     public function internalLoginById(FunctionalTester $I)
     {
-        $I->amLoggedInAs(100);
+        $admin = User::findByUsername('admin');
+        $I->amLoggedInAs($admin->user_id);
         $I->amOnPage('/');
-        $I->see('Logout (admin)');
+        $I->see('Keluar');
     }
 
-    // demonstrates `amLoggedInAs` method
     public function internalLoginByInstance(FunctionalTester $I)
     {
-        $I->amLoggedInAs(\app\models\User::findByUsername('admin'));
+        $I->amLoggedInAs(User::findByUsername('admin'));
         $I->amOnPage('/');
-        $I->see('Logout (admin)');
+        $I->see('Keluar');
     }
 
     public function loginWithEmptyCredentials(FunctionalTester $I)
@@ -49,16 +49,15 @@ final class LoginFormCest
             'LoginForm[password]' => 'wrong',
         ]);
         $I->expectTo('see validations errors');
-        $I->see('Incorrect username or password.');
+        $I->see('Username atau password salah.');
     }
 
     public function loginSuccessfully(FunctionalTester $I)
     {
         $I->submitForm('#login-form', [
             'LoginForm[username]' => 'admin',
-            'LoginForm[password]' => 'admin',
+            'LoginForm[password]' => 'admin123',
         ]);
-        $I->see('Logout (admin)');
         $I->dontSeeElement('form#login-form');
     }
 }

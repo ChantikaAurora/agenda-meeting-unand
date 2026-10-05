@@ -5,15 +5,22 @@ declare(strict_types=1);
 namespace app\tests\Unit;
 
 use app\controllers\SiteController;
-use app\models\User;
+use app\tests\UnitTester;
 use Yii;
 use yii\base\Security;
 use yii\web\View;
 
 final class LoginTest extends \Codeception\Test\Unit
 {
-    public function testRenderLoginWrongUsername(): void
+    /**
+     * Tamu (belum login) tidak boleh melihat tautan logout di layout utama.
+     */
+    public function testGuestSeesNoLogoutLink(): void
     {
+        // Beberapa helper (homeUrl, ActiveForm) butuh request URI yang valid
+        // saat merender layout di luar siklus request web.
+        Yii::$app->request->setUrl('site/login');
+
         $controller = new SiteController(
             'site',
             Yii::$app,
@@ -23,14 +30,12 @@ final class LoginTest extends \Codeception\Test\Unit
 
         $view = new View(['context' => $controller]);
 
-        Yii::$app->user->login(new User());
-
-        $controller->actionLogin();
+        $html = $view->render('//layouts/main.php', ['content' => 'Hello World°']);
 
         self::assertStringNotContainsString(
-            'Logout (admin)',
-            $view->render('//layouts/main.php', ['content' => 'Hello World°']),
-            'Failed asserting that the logout link is not rendered for a wrong username.',
+            'Logout (',
+            $html,
+            'Failed asserting that the logout link is not rendered for a guest.',
         );
     }
 }

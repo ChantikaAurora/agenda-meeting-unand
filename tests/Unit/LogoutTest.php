@@ -15,7 +15,7 @@ final class LogoutTest extends \Codeception\Test\Unit
 {
     public function testRenderLogoutLinkWhenUserIsLoggedIn(): void
     {
-        $user = User::findIdentity('100');
+        $user = User::findByUsername('admin');
 
         $controller = new SiteController(
             'site',
@@ -28,7 +28,7 @@ final class LogoutTest extends \Codeception\Test\Unit
 
         self::assertNotNull(
             $user,
-            "Failed asserting that the user identity with ID '100' exists.",
+            "Failed asserting that the user identity with username 'admin' exists.",
         );
         self::assertInstanceOf(
             IdentityInterface::class,
