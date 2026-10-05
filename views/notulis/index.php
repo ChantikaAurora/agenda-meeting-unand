@@ -1,6 +1,7 @@
 <?php
 
 use app\models\Agenda;
+use app\services\FileStorage;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\widgets\Pjax;
@@ -19,7 +20,7 @@ function latestAvailableLampiran(Agenda $model)
     $lampirans = array_values(array_filter($model->lampirans, static function ($lampiran) {
         return $lampiran->deleted_at === null
             && !empty($lampiran->file_path)
-            && is_file(Yii::getAlias('@webroot/' . ltrim($lampiran->file_path, '/')));
+            && FileStorage::exists($lampiran->file_path);
     }));
 
     usort($lampirans, static function ($first, $second) {

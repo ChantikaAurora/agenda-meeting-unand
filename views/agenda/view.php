@@ -5,7 +5,9 @@
 /** @var array $hadirRows */
 /** @var array $ringkasanHadir */
 
+use app\services\FileStorage;
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 $this->title = $model->pembahasan;
 
@@ -57,7 +59,7 @@ if (!empty($hadirRows)) {
 
 $lampirans = array_values(array_filter($model->lampirans, static function ($lampiran) {
     return $lampiran->deleted_at === null
-        && is_file(Yii::getAlias('@webroot/' . $lampiran->file_path));
+        && FileStorage::exists($lampiran->file_path);
 }));
 $invitedCount = count($members);
 $confirmedCount = count($attendeeMemberIds);
@@ -313,8 +315,7 @@ $pendingCount = max(0, $invitedCount - $confirmedCount);
             </div>
 
             <?php
-            $qrFileExists = !empty($model->qr_code_path)
-                && is_file(Yii::getAlias('@webroot/' . $model->qr_code_path));
+            $qrFileExists = FileStorage::exists($model->qr_code_path);
             ?>
 
             <?php
@@ -332,7 +333,7 @@ $pendingCount = max(0, $invitedCount - $confirmedCount);
                 </div>
             <?php elseif ($qrFileExists): ?>
                 <div class="qr-display">
-                    <?= Html::img('@web/' . $model->qr_code_path, [
+                    <?= Html::img(Url::to(['/file/qrcode', 'id' => $model->agenda_id]), [
                         'alt' => 'QR Code Absensi',
                         'class' => 'qr-image',
                     ]) ?>
@@ -343,7 +344,7 @@ $pendingCount = max(0, $invitedCount - $confirmedCount);
                     </div>
                     <div class="qr-description">QR Code ini hanya bisa dipakai absen selama absensi dibuka.</div>
                     <div class="qr-actions">
-                        <?= Html::a('Download QR', '@web/' . $model->qr_code_path, [
+                        <?= Html::a('Download QR', ['/file/qrcode', 'id' => $model->agenda_id], [
                             'class' => 'btn-qr-download',
                             'target' => '_blank',
                             'download' => true,
@@ -384,10 +385,10 @@ $pendingCount = max(0, $invitedCount - $confirmedCount);
             <div class="documentation-grid">
                 <?php foreach (array_slice($lampirans, 0, 3) as $lampiran): ?>
                     <div class="documentation-item">
-                        <a href="<?= Html::encode(Yii::getAlias('@web/' . $lampiran->file_path)) ?>" target="_blank" rel="noopener">
+                        <a href="<?= Html::encode(Url::to(['/file/lampiran', 'id' => $lampiran->lampiran_id])) ?>" target="_blank" rel="noopener">
                             <span class="documentation-preview">
                                 <?php if (preg_match('/\.(png|jpe?g|jfif|gif|webp)$/i', $lampiran->file_path)): ?>
-                                    <?= Html::img('@web/' . $lampiran->file_path, ['alt' => $lampiran->jenis_lampiran]) ?>
+                                    <?= Html::img(Url::to(['/file/lampiran', 'id' => $lampiran->lampiran_id]), ['alt' => $lampiran->jenis_lampiran]) ?>
                                 <?php else: ?>
                                     <span class="documentation-file">FILE</span>
                                 <?php endif; ?>

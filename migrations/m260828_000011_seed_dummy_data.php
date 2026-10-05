@@ -11,11 +11,34 @@ class m260828_000011_seed_dummy_data extends Migration
     public function safeUp()
     {
         // ================= USERS =================
+        // Password TIDAK di-hardcode di production. Ambil dari environment
+        // (ADMIN_PASSWORD / NOTULEN_PASSWORD). Di dev & test, dipakai password
+        // default yang deterministik supaya pengembangan/testing mudah.
+        // Di production, kalau env kosong -> generate password acak dan
+        // tampilkan sekali, sehingga TIDAK ada kredensial default yang bisa
+        // ditebak.
+        $isProd = (string) (defined('YII_ENV') ? YII_ENV : 'prod') === 'prod';
+
+        $adminDefault = $isProd ? '' : 'admin123';
+        $notulenDefault = $isProd ? '' : 'notulen123';
+
+        $adminPassword = (string) env('ADMIN_PASSWORD', $adminDefault);
+        $notulenPassword = (string) env('NOTULEN_PASSWORD', $notulenDefault);
+
+        if ($adminPassword === '') {
+            $adminPassword = bin2hex(random_bytes(8));
+            $this->printGeneratedPassword('admin', $adminPassword);
+        }
+        if ($notulenPassword === '') {
+            $notulenPassword = bin2hex(random_bytes(8));
+            $this->printGeneratedPassword('notulen1', $notulenPassword);
+        }
+
         $this->insert('{{%users}}', [
             'nama' => 'Chantika Aurora Akmal',
             'email' => 'aurora.admin@unand.ac.id',
             'username' => 'admin',
-            'password' => Yii::$app->security->generatePasswordHash('admin123'),
+            'password' => Yii::$app->security->generatePasswordHash($adminPassword),
             'role' => 'administrasi',
         ]);
         $adminId = (int) $this->db->getLastInsertID();
@@ -24,7 +47,7 @@ class m260828_000011_seed_dummy_data extends Migration
             'nama' => 'Dwi Wulan Suci',
             'email' => 'wulan.notulen@unand.ac.id',
             'username' => 'notulen1',
-            'password' => Yii::$app->security->generatePasswordHash('notulen123'),
+            'password' => Yii::$app->security->generatePasswordHash($notulenPassword),
             'role' => 'notulen',
         ]);
         $notulenId = (int) $this->db->getLastInsertID();
@@ -200,6 +223,24 @@ class m260828_000011_seed_dummy_data extends Migration
             'ip_address' => '127.0.0.1',
             'description' => 'Seeder dummy data: pembuatan agenda awal',
         ]);
+    }
+
+    /**
+     * Cetak password yang di-generate otomatis ke console (sekali saja).
+     */
+    private function printGeneratedPassword(string $username, string $password): void
+    {
+        if (PHP_SAPI !== 'cli') {
+            return;
+        }
+
+        echo "\n";
+        echo "=====================================================\n";
+        echo " PASSWORD GENERATED UNTUK SEEDER\n";
+        echo " username: {$username}\n";
+        echo " password: {$password}\n";
+        echo " SIMPAN SEKARANG -- password ini tidak ditampilkan lagi.\n";
+        echo "=====================================================\n\n";
     }
 
     public function safeDown()

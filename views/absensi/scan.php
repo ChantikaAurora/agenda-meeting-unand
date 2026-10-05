@@ -16,8 +16,11 @@ use yii\web\View;
 
 $this->title = 'Pendaftaran Kehadiran - ' . $agenda->pembahasan;
 
+// signature_pad di-vendor lokal (web/js) supaya tidak bergantung pada CDN
+// pihak ketiga -- menghilangkan risiko supply-chain & permintaan ke domain
+// luar yang diblokir CSP.
 $this->registerJsFile(
-    'https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js',
+    Yii::getAlias('@web/js/signature_pad.umd.min.js'),
     ['position' => View::POS_HEAD],
 );
 

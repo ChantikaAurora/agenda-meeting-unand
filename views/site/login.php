@@ -78,6 +78,19 @@ $this->title = 'Login - Sistem Manajemen Agenda Rapat';
             <label for="loginform-rememberme">Remember me</label>
         </div>
 
+        <?php if ($model->captchaRequired()): ?>
+            <div class="captcha-wrapper">
+                <?= $form->field($model, 'verifyCode', [
+                    'template' => "{label}\n{input}\n{error}",
+                ])->label('Verifikasi Keamanan')->widget(\yii\captcha\Captcha::class, [
+                    'captchaAction' => 'site/captcha',
+                    'options' => ['class' => 'form-control', 'placeholder' => 'Ketik kode di samping'],
+                    'imageOptions' => ['alt' => 'Kode verifikasi', 'title' => 'Klik untuk ganti kode'],
+                    'template' => '<div class="captcha-row">{input}{image}</div>',
+                ]) ?>
+            </div>
+        <?php endif; ?>
+
         <?= Html::submitButton('Login', ['class' => 'btn-login']) ?>
 
         <?php ActiveForm::end(); ?>

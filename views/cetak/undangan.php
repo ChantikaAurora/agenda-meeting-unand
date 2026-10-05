@@ -1,6 +1,8 @@
 <?php
 
+use app\services\FileStorage;
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var app\models\Agenda $model */
@@ -8,15 +10,23 @@ use yii\helpers\Html;
 
 $this->title = 'Undangan Rapat';
 $tanggal = Yii::$app->formatter->asDate($model->tanggal, 'php:d F Y');
-$qrValue = $model->qr_code_value ?: $model->agenda_id;
 $logoPath = Yii::getAlias('@webroot/images/logo-unand.png');
 $logoSrc = is_file($logoPath)
     ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($logoPath))
     : Yii::getAlias('@web') . '/images/logo-unand.png';
-$qrPath = !empty($model->qr_code_path) ? Yii::getAlias('@webroot/' . $model->qr_code_path) : '';
-$qrSrc = is_file($qrPath)
-    ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($qrPath))
-    : 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' . urlencode($qrValue);
+
+// QR code diambil dari storage. Untuk PDF ditanam sebagai data URI (tanpa
+// akses jaringan), untuk browser memakai URL FileController yang berizin.
+$qrFile = FileStorage::resolve($model->qr_code_path);
+if ($forPdf) {
+    $qrSrc = $qrFile !== null
+        ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($qrFile))
+        : '';
+} else {
+    $qrSrc = $qrFile !== null
+        ? Url::to(['/file/qrcode', 'id' => $model->agenda_id])
+        : '';
+}
 ?>
 
 <?php if (!$forPdf): ?>
@@ -48,7 +58,9 @@ $qrSrc = is_file($qrPath)
     <p><?= nl2br(Html::encode($model->deskripsi ?: 'Demikian undangan ini disampaikan. Atas perhatian dan kehadirannya, kami ucapkan terima kasih.')) ?></p>
 
     <div class="invitation-qr">
-        <img src="<?= Html::encode($qrSrc) ?>" alt="QR Code Presensi">
+        <?php if ($qrSrc !== ''): ?>
+            <img src="<?= Html::encode($qrSrc) ?>" alt="QR Code Presensi">
+        <?php endif; ?>
         <strong>SCAN UNTUK PRESENSI</strong>
     </div>
 

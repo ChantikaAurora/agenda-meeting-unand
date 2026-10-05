@@ -1,6 +1,8 @@
 <?php
 
+use app\services\FileStorage;
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 /** @var yii\web\View $this */
 /** @var app\models\Agenda $model */
@@ -15,16 +17,17 @@ $this->title = 'Cetak Dokumen Agenda';
    QR CODE
    ========================================================= */
 
+$qrFile = FileStorage::resolve($model->qr_code_path ?? null);
+
 $qrValue = (string) ($model->qr_code_value ?? '');
 
 $qrImageUrl = null;
-if (!empty($model->qr_code_path)) {
-    $qrFile = Yii::getAlias('@webroot/' . $model->qr_code_path);
-    if (is_file($qrFile)) {
-        $qrImageUrl = $forPdf
-            ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($qrFile))
-            : Yii::getAlias('@web/' . $model->qr_code_path);
-    }
+if ($qrFile !== null) {
+    // PDF: tanam sebagai data URI supaya tidak perlu akses jaringan.
+    // Browser: sajikan lewat FileController yang memeriksa izin.
+    $qrImageUrl = $forPdf
+        ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($qrFile))
+        : Url::to(['/file/qrcode', 'id' => $model->agenda_id]);
 }
 
 

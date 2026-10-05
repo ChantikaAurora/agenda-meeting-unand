@@ -826,12 +826,13 @@ JS
                                 <?php
                                 $signatureExists = $hadir
                                     && !empty($row['tanda_tangan_path'])
-                                    && is_file(Yii::getAlias('@webroot/' . ltrim($row['tanda_tangan_path'], '/')));
+                                    && !empty($row['absensi_id'])
+                                    && \app\services\FileStorage::exists($row['tanda_tangan_path']);
                                 ?>
 
                                 <?php if ($signatureExists): ?>
 
-                                    <?= Html::a('Lihat TTD', Url::to('@web/' . ltrim($row['tanda_tangan_path'], '/')), [
+                                    <?= Html::a('Lihat TTD', ['/file/signature', 'id' => $row['absensi_id']], [
                                         'class' => 'btn btn-sm btn-outline-secondary',
                                         'target' => '_blank',
                                     ]) ?>
