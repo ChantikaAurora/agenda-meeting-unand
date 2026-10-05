@@ -9,6 +9,12 @@ return [
     'bootstrap' => ['log'],
     'controllerNamespace' => 'app\commands',
 
+    'aliases' => [
+        '@storage' => dirname(__DIR__) . '/storage',
+        '@webroot' => dirname(__DIR__) . '/web',
+        '@web' => '/',
+    ],
+
     'components' => [
         'cache' => [
             'class' => 'yii\caching\FileCache',

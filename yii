@@ -8,8 +8,15 @@
  * @license https://www.yiiframework.com/license/
  */
 
-defined('YII_DEBUG') or define('YII_DEBUG', true);
-defined('YII_ENV') or define('YII_ENV', 'dev');
+require __DIR__ . '/config/env.php';
+
+// Lihat penjelasan di web/index.php: deprecation dari dependency pihak
+// ketiga di PHP 8.5 tidak boleh mematikan aplikasi.
+error_reporting(E_ALL & ~E_DEPRECATED);
+
+// Sama seperti web/index.php: default ke `prod` agar aman.
+defined('YII_DEBUG') or define('YII_DEBUG', (bool) env('APP_DEBUG', false));
+defined('YII_ENV') or define('YII_ENV', (string) env('APP_ENV', 'prod'));
 
 require __DIR__ . '/vendor/autoload.php';
 require __DIR__ . '/vendor/yiisoft/yii2/Yii.php';

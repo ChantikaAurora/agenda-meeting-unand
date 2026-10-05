@@ -15,10 +15,16 @@ return [
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
         '@npm'   => '@vendor/npm-asset',
+        '@storage' => dirname(__DIR__) . '/storage',
     ],
     'language' => 'en-US',
     'components' => [
         'db' => $db,
+        // RateLimiter (login & lookup absensi) memakai komponen cache.
+        // Di test dipakai ArrayCache supaya hitungan tidak bocor antar-test.
+        'cache' => [
+            'class' => \yii\caching\ArrayCache::class,
+        ],
         'mailer' => [
             'class' => \yii\symfonymailer\Mailer::class,
             'messageClass' => \yii\symfonymailer\Message::class,

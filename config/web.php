@@ -2,6 +2,9 @@
 
 $params = require __DIR__ . '/params.php';
 $db = require __DIR__ . '/db.php';
+require_once __DIR__ . '/env.php';
+
+$cookieValidationKey = (string) env('COOKIE_VALIDATION_KEY', '');
 
 $config = [
     'defaultRoute' => 'site/index',
@@ -14,7 +17,7 @@ $config = [
             \yii\mail\MailerInterface::class => [
                 'class' => \yii\symfonymailer\Mailer::class,
                 // send all mails to a file by default.
-                'useFileTransport' => true,
+                'useFileTransport' => (bool) env('MAIL_USE_FILE_TRANSPORT', true),
                 'viewPath' => '@app/mail',
             ],
         ],
@@ -22,11 +25,20 @@ $config = [
     'aliases' => [
         '@bower' => '@vendor/bower-asset',
         '@npm'   => '@vendor/npm-asset',
+        // Semua file yang di-upload/di-generate (TTD, notulen, lampiran, QR)
+        // disimpan di luar webroot dan disajikan lewat controller.
+        '@storage' => dirname(__DIR__) . '/storage',
     ],
     'components' => [
         'request' => [
-            // !!! insert a secret key in the following (if it is empty) - this is required by cookie validation
-            'cookieValidationKey' => 'LAkGFP8zbNBHj9f0k3uoYpSYQXM00Xwy',
+            // Kunci validasi cookie. Diambil dari environment; di production
+            // WAJIB diisi dengan string acak yang panjang & rahasia.
+            'cookieValidationKey' => $cookieValidationKey !== ''
+                ? $cookieValidationKey
+                : 'dev-only-insecure-key-change-me',
+            // Percayai header X-Forwarded-* hanya kalau berjalan di belakang
+            // reverse proxy tepercaya (mis. Nginx). Default: jangan percaya.
+            'trustedHosts' => [],
         ],
         'cache' => [
             'class' => \yii\caching\FileCache::class,
@@ -66,20 +78,21 @@ $config = [
     'params' => $params,
 ];
 
+// Gii & Debug Toolbar HANYA aktif di environment development. Di production
+// (YII_ENV=prod) modul-modul ini tidak pernah terdaftar, sehingga Gii -- yang
+// bisa menulis file PHP ke server -- tidak bisa dieksploitasi.
 if (YII_ENV_DEV) {
-    // configuration adjustments for 'dev' environment
     $config['bootstrap'][] = 'debug';
     $config['modules']['debug'] = [
         'class' => \yii\debug\Module::class,
-        // uncomment the following to add your IP if you are not connecting from localhost.
-        //'allowedIPs' => ['127.0.0.1', '::1'],
+        // Batasi ke localhost + host container Docker.
+        'allowedIPs' => ['127.0.0.1', '::1', '172.16.0.0/12', '192.168.0.0/16', '10.0.0.0/8'],
     ];
 
     $config['bootstrap'][] = 'gii';
     $config['modules']['gii'] = [
         'class' => \yii\gii\Module::class,
-        // uncomment the following to add your IP if you are not connecting from localhost.
-        //'allowedIPs' => ['127.0.0.1', '::1'],
+        'allowedIPs' => ['127.0.0.1', '::1', '172.16.0.0/12', '192.168.0.0/16', '10.0.0.0/8'],
     ];
 }
 
