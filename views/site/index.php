@@ -168,8 +168,8 @@ $ikon = [
 }
 
 .beranda-agenda-table th {
-    padding: 12px 14px; background: #f8f9fa; border-bottom: 1px solid #e5e7eb;
-    color: #737981; font-size: 0.7rem; font-weight: 700; text-align: left;
+    padding: 12px 14px; background: #f4f7f5; border-bottom: 2px solid #e4ebe6;
+    color: #1f4d2c; font-size: 0.7rem; font-weight: 700; text-align: left;
     text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
 }
 

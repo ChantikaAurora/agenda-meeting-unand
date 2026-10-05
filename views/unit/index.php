@@ -40,6 +40,7 @@ $this->params['breadcrumbs'][] = $this->title;
             </p>
             <?= GridView::widget([
                 'dataProvider' => $dataProvider,
+                'tableOptions' => ['class' => 'table-clean'],
                 'columns' => [
                     ['class' => 'yii\grid\SerialColumn'],
                     'nama_unit',
@@ -61,6 +62,7 @@ $this->params['breadcrumbs'][] = $this->title;
             </p>
             <?= GridView::widget([
                 'dataProvider' => $lokasiDataProvider,
+                'tableOptions' => ['class' => 'table-clean'],
                 'columns' => [
                     ['class' => 'yii\grid\SerialColumn'],
                     'kategori_lokasi',

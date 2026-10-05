@@ -82,7 +82,7 @@ $icons = [
 ];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-bs-theme="light">
 <head>
     <meta charset="<?= Yii::$app->charset ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -221,8 +221,9 @@ $icons = [
         .table-clean { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
         .table-clean thead th {
             text-align: left; padding: 8px 10px; background: #f7f8f9;
-            color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em;
-            border-bottom: 1px solid #eee;
+            color: var(--sirat-green); font-weight: 700; font-size: 0.72rem;
+            text-transform: uppercase; letter-spacing: 0.03em;
+            border-bottom: 2px solid #e4ebe6;
         }
         .table-clean thead th:first-child { border-radius: 8px 0 0 8px; }
         .table-clean thead th:last-child { border-radius: 0 8px 8px 0; text-align: center; }
@@ -267,7 +268,7 @@ $icons = [
         }
         .cal-nav-btn:hover { background: var(--sirat-green-light); color: var(--sirat-green); }
         .mini-calendar { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.75rem; }
-        .mini-calendar th { color: #999; font-weight: 500; padding-bottom: 6px; }
+        .mini-calendar th { color: var(--sirat-green); font-weight: 700; padding-bottom: 6px; }
         .mini-calendar td { padding: 6px 0; border-radius: 6px; }
         .mini-calendar td.empty { color: #ddd; }
         .mini-calendar td.today { background: var(--sirat-green); color: #fff; font-weight: 700; }

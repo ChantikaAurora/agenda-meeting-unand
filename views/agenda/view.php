@@ -966,10 +966,11 @@ $this->registerCss(<<<CSS
 
 .hadir-mini-table th {
     font-size: 12px;
-    color: #6b7280;
-    font-weight: 600;
+    color: #1f4d2c;
+    font-weight: 700;
     text-align: left;
     padding-bottom: 6px;
+    border-bottom: 2px solid #e4ebe6;
 }
 
 .hadir-mini-table td {

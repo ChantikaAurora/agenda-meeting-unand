@@ -228,19 +228,21 @@ $this->registerCss(<<<CSS
 .dh-table {
 
     margin-bottom: 0;
+
+    color: #1a1a1a;
 }
 
 .dh-table thead th {
 
-    background: #fafbfc;
+    background: #f4f7f5;
 
-    border-bottom: 1px solid #eef0f2;
+    border-bottom: 2px solid #e4ebe6;
 
-    color: var(--bs-secondary-color);
+    color: #1f4d2c;
 
     font-size: .75rem;
 
-    font-weight: 600;
+    font-weight: 700;
 
     text-transform: uppercase;
 
@@ -260,6 +262,10 @@ $this->registerCss(<<<CSS
     border-bottom: 1px solid #f2f3f5;
 
     font-size: .9rem;
+
+    color: #1a1a1a;
+
+    background: #fff;
 }
 
 .dh-table tbody tr:last-child td {

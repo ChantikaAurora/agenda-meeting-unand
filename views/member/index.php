@@ -404,11 +404,11 @@ $this->registerCss(<<<CSS
    ===================================================== */
 
 .member-table thead th {
-    background: #f7f8f9;
+    background: #f4f7f5;
 
     border-top: none !important;
 
-    border-bottom: 1px solid #e5e7eb !important;
+    border-bottom: 2px solid #e4ebe6 !important;
 
     padding: 11px 10px !important;
 
@@ -422,7 +422,7 @@ $this->registerCss(<<<CSS
 
     font-weight: 700;
 
-    color: #6b7280;
+    color: #1f4d2c;
 
     text-transform: uppercase;
 
@@ -447,7 +447,7 @@ $this->registerCss(<<<CSS
 /* Link pada header */
 
 .member-table thead th a {
-    color: #6b7280;
+    color: #1f4d2c;
 
     text-decoration: none;
 }

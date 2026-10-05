@@ -364,9 +364,10 @@ $this->registerCss(<<<CSS
 
 .lokasi-table {  width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0 !important; background: #ffffff; }
 .lokasi-table thead th {
-            text-align: left; padding: 8px 10px; background: #f7f8f9;
-            color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em;
-            border-bottom: 1px solid #eee;
+            text-align: left; padding: 8px 10px; background: #f4f7f5;
+            color: #1f4d2c; font-weight: 700; font-size: 0.72rem;
+            text-transform: uppercase; letter-spacing: 0.03em;
+            border-bottom: 2px solid #e4ebe6;
         }
 .lokasi-table tbody td {
     background: #ffffff;

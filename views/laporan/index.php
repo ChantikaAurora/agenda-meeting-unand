@@ -235,8 +235,8 @@ $this->registerCss(<<<CSS
 .table-responsive { width: 100%; overflow-x: auto; }
 .laporan-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .laporan-table thead th {
-    background: #f8f9fa; padding: 10px 12px; border-bottom: 1px solid #e5e7eb;
-    color: #6b7280; font-size: 9px; font-weight: 700; text-transform: uppercase;
+    background: #f4f7f5; padding: 10px 12px; border-bottom: 2px solid #e4ebe6;
+    color: #1f4d2c; font-size: 9px; font-weight: 700; text-transform: uppercase;
     letter-spacing: .03em; text-align: left; white-space: nowrap;
 }
 .laporan-table tbody td { padding: 14px 12px; border-bottom: 1px solid #eee; color: #111827; vertical-align: middle; }

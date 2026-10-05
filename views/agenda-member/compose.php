@@ -60,7 +60,7 @@ $agendaStatus = $statusMeta[$statusSaatIni] ?? ['class' => '', 'label' => $statu
     <div class="card invite-recipients-card">
 
         <div class="card-header">
-            <h2>Pilih Penerima <span style="font-weight:400;color:#999;font-size:0.85rem;">
+            <h2>Pilih Penerima <span class="invite-recipient-count">
                 &middot; <?= count($members) ?> penerima aktif
             </span></h2>
         </div>
@@ -75,6 +75,15 @@ $agendaStatus = $statusMeta[$statusSaatIni] ?? ['class' => '', 'label' => $statu
         </div>
 
         <div class="invite-recipient-list" id="invite-recipient-list">
+
+            <!-- Baris judul kolom (header tabel) -->
+            <div class="invite-recipient-head" aria-hidden="true">
+                <span class="irh-box"></span>
+                <span class="irh-avatar"></span>
+                <span class="irh-nama">Nama &amp; Email</span>
+                <span class="irh-peran">Peran</span>
+                <span class="irh-status">Status</span>
+            </div>
 
             <?php foreach ($members as $member): ?>
 
@@ -118,11 +127,15 @@ $agendaStatus = $statusMeta[$statusSaatIni] ?? ['class' => '', 'label' => $statu
                         <?php endforeach; ?>
                     </select>
 
-                    <?php if ($existing !== null): ?>
-                        <span class="invite-status-badge" style="<?= $existing->emailStatusBadgeStyle() ?>" title="Status pengiriman undangan">
-                            <?= Html::encode($existing->displayEmailStatus()) ?>
-                        </span>
-                    <?php endif; ?>
+                    <span class="invite-recipient-status">
+                        <?php if ($existing !== null): ?>
+                            <span class="invite-status-badge" style="<?= $existing->emailStatusBadgeStyle() ?>" title="Status pengiriman undangan">
+                                <?= Html::encode($existing->displayEmailStatus()) ?>
+                            </span>
+                        <?php else: ?>
+                            <span class="invite-status-empty" title="Belum pernah diundang">&mdash;</span>
+                        <?php endif; ?>
+                    </span>
 
                 </label>
 
@@ -214,11 +227,34 @@ $agendaStatus = $statusMeta[$statusSaatIni] ?? ['class' => '', 'label' => $statu
         border-radius: 10px;
     }
 
+    /* Header kolom + baris penerima memakai grid yang sama agar kolomnya
+       rapi sejajar seperti tabel sungguhan. */
+    .invite-recipient-head,
     .invite-recipient-row {
-        display: flex;
+        display: grid;
+        grid-template-columns: 16px 32px minmax(0, 1fr) 120px 104px;
         align-items: center;
         gap: 10px;
         padding: 10px 12px;
+    }
+
+    .invite-recipient-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 9px 12px;
+        background: #f4f7f5;
+        border-bottom: 2px solid #e4ebe6;
+        color: #1f4d2c;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .invite-recipient-head .irh-peran,
+    .invite-recipient-head .irh-status { text-align: center; }
+
+    .invite-recipient-row {
         border-bottom: 1px solid #f3f3f3;
         cursor: pointer;
     }
@@ -229,8 +265,10 @@ $agendaStatus = $statusMeta[$statusSaatIni] ?? ['class' => '', 'label' => $statu
     .invite-recipient-row input[type="checkbox"] {
         width: 16px;
         height: 16px;
-        flex-shrink: 0;
     }
+
+    .invite-recipient-status { display: flex; justify-content: center; }
+    .invite-status-empty { color: #c2c2c2; }
 
     .invite-recipient-avatar {
         width: 32px; height: 32px; border-radius: 50%;
@@ -248,7 +286,8 @@ $agendaStatus = $statusMeta[$statusSaatIni] ?? ['class' => '', 'label' => $statu
         border: 1px solid #e0e0e0;
         border-radius: 6px;
         padding: 4px 6px;
-        flex-shrink: 0;
+        width: 100%;
+        min-width: 0;
     }
 
     .invite-status-badge {
@@ -277,6 +316,13 @@ $agendaStatus = $statusMeta[$statusSaatIni] ?? ['class' => '', 'label' => $statu
         margin: 10px 0 0;
         font-size: 0.78rem;
         color: #999;
+    }
+
+    /* Sub-judul pada header kartu "Pilih Penerima" (jumlah penerima aktif). */
+    .invite-recipient-count {
+        font-weight: 400;
+        color: #5b7a63;
+        font-size: 0.85rem;
     }
 </style>
 

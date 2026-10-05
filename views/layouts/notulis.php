@@ -18,7 +18,7 @@ $icons = [
 ];
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-bs-theme="light">
 <head>
     <meta charset="<?= Yii::$app->charset ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -77,7 +77,7 @@ $icons = [
         .nt-dashboard-search-button { width: 32px; border: 0; border-left: 1px solid #d6dce3; background: transparent; color: #2865d8; cursor: pointer; font-size: 15px; }
         .nt-table-wrap { overflow-x: auto; }
         .nt-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-        .nt-table th { padding: 8px 10px; background: #f8f9fa; color: #70767d; font-size: 0.7rem; text-align: left; text-transform: uppercase; letter-spacing: 0.03em; }
+        .nt-table th { padding: 8px 10px; background: #f1f6f2; color: #287b45; font-weight: 700; font-size: 0.7rem; text-align: left; text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 2px solid #dbe8df; }
         .nt-table td { padding: 12px 10px; border-top: 1px solid #f0f1f3; vertical-align: middle; }
         .nt-dashboard-table th { text-align: center; }
         .nt-dashboard-table th:last-child, .nt-dashboard-table td:last-child { width: 112px; text-align: center; white-space: nowrap; }
