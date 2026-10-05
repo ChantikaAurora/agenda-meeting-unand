@@ -5,9 +5,9 @@ namespace app\controllers;
 use Yii;
 use app\models\Agenda;
 use app\models\Lampiran;
+use app\services\FileStorage;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
-use yii\helpers\FileHelper;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
@@ -70,22 +70,27 @@ class LampiranController extends Controller
                 } elseif (($uploadError = $this->validateUpload($file)) !== null) {
                     $model->addError('file_path', $uploadError);
                 } else {
-                    $model->file_path = 'uploads/notulen/' . Yii::$app->security->generateRandomString(24)
-                        . '.' . strtolower($file->extension);
+                    $model->file_path = FileStorage::dbPath(
+                        FileStorage::CAT_NOTULEN,
+                        FileStorage::randomFilename($file->extension)
+                    );
                     $model->original_name = $this->getOriginalFilename($file);
                 }
             } else {
                 $model->uploadFile = UploadedFile::getInstance($model, 'uploadFile');
                 if ($model->uploadFile !== null) {
-                    $model->file_path = 'uploads/lampiran/' . Yii::$app->security->generateRandomString(24)
-                        . '.' . strtolower($model->uploadFile->extension);
+                    $model->file_path = FileStorage::dbPath(
+                        FileStorage::CAT_LAMPIRAN,
+                        FileStorage::randomFilename($model->uploadFile->extension)
+                    );
                 }
             }
 
             if (!$model->hasErrors() && $model->validate()) {
-                $directory = Yii::getAlias('@webroot/' . ($isNotulen ? 'uploads/notulen' : 'uploads/lampiran'));
-                FileHelper::createDirectory($directory, 0755);
-                $filePath = Yii::getAlias('@webroot/' . $model->file_path);
+                $category = $isNotulen ? FileStorage::CAT_NOTULEN : FileStorage::CAT_LAMPIRAN;
+                $directory = FileStorage::dir($category);
+                $filename = basename((string) $model->file_path);
+                $filePath = $directory . DIRECTORY_SEPARATOR . $filename;
                 $upload = $isNotulen ? $file : $model->uploadFile;
 
                 if ($upload->saveAs($filePath) && $model->save(false)) {
@@ -135,16 +140,15 @@ class LampiranController extends Controller
                 if (($uploadError = $this->validateUpload($file)) !== null) {
                     $model->addError('file_path', $uploadError);
                 } else {
-                    $directory = Yii::getAlias('@webroot/uploads/notulen');
-                    FileHelper::createDirectory($directory, 0755);
-                    $filename = Yii::$app->security->generateRandomString(24) . '.' . strtolower($file->extension);
-                    $oldPath = Yii::getAlias('@webroot/' . $model->file_path);
+                    $directory = FileStorage::dir(FileStorage::CAT_NOTULEN);
+                    $filename = FileStorage::randomFilename($file->extension);
+                    $oldPath = FileStorage::resolve($model->file_path);
 
                     if ($file->saveAs($directory . DIRECTORY_SEPARATOR . $filename)) {
-                        $model->file_path = 'uploads/notulen/' . $filename;
+                        $model->file_path = FileStorage::dbPath(FileStorage::CAT_NOTULEN, $filename);
                         $model->original_name = $this->getOriginalFilename($file);
                         $model->status = Lampiran::STATUS_FINAL;
-                        if (is_file($oldPath)) {
+                        if ($oldPath !== null && is_file($oldPath)) {
                             @unlink($oldPath);
                         }
                     } else {
@@ -172,13 +176,12 @@ class LampiranController extends Controller
         }
         $agenda = $this->findAgenda($agenda_id);
         $model = $this->findLampiran($agenda->agenda_id);
-        $filePath = Yii::getAlias('@webroot/' . ltrim($model->file_path, '/'));
 
         return $this->render('index', [
             'agenda' => $agenda,
             'model' => $model,
-            'fileUrl' => Yii::getAlias('@web/' . ltrim($model->file_path, '/')),
-            'fileExists' => is_file($filePath),
+            'fileUrl' => $this->fileUrl($model, download: true),
+            'fileExists' => FileStorage::exists($model->file_path),
         ]);
     }
 
@@ -189,10 +192,10 @@ class LampiranController extends Controller
         }
         $agenda = $this->findAgenda($agenda_id);
         $model = $this->findLampiran($agenda->agenda_id);
-        $filePath = Yii::getAlias('@webroot/' . ltrim($model->file_path, '/'));
+        $filePath = FileStorage::resolve($model->file_path);
         $extension = strtolower(pathinfo($model->file_path, PATHINFO_EXTENSION));
 
-        if (!is_file($filePath)) {
+        if ($filePath === null) {
             throw new NotFoundHttpException('File notulen tidak ditemukan di server.');
         }
 
@@ -201,7 +204,7 @@ class LampiranController extends Controller
         return $this->render('preview', [
             'agenda' => $agenda,
             'model' => $model,
-            'fileUrl' => Yii::getAlias('@web/' . ltrim($model->file_path, '/')),
+            'fileUrl' => $this->fileUrl($model),
             'extension' => $extension,
             'previewHtml' => $previewHtml,
         ]);
@@ -214,10 +217,9 @@ class LampiranController extends Controller
         }
         $agenda = $this->findAgenda($agenda_id);
         $model = $this->findLampiran($agenda->agenda_id);
-        $filePath = Yii::getAlias('@webroot/' . ltrim($model->file_path, '/'));
         $extension = strtolower(pathinfo($model->file_path, PATHINFO_EXTENSION));
 
-        if (!is_file($filePath)) {
+        if (!FileStorage::exists($model->file_path)) {
             throw new NotFoundHttpException('File notulen tidak ditemukan di server.');
         }
 
@@ -228,16 +230,16 @@ class LampiranController extends Controller
         return $this->render('document', [
             'agenda' => $agenda,
             'model' => $model,
-            'fileUrl' => Yii::$app->request->baseUrl . '/' . ltrim($model->file_path, '/'),
+            'fileUrl' => $this->fileUrl($model),
         ]);
     }
 
     public function actionDownload($agenda_id): Response
     {
         $model = $this->findLampiran($agenda_id);
-        $filePath = Yii::getAlias('@webroot/' . ltrim($model->file_path, '/'));
+        $filePath = FileStorage::resolve($model->file_path);
 
-        if (!is_file($filePath)) {
+        if ($filePath === null) {
             throw new NotFoundHttpException('File notulen tidak ditemukan di server.');
         }
 
@@ -251,17 +253,30 @@ class LampiranController extends Controller
             throw new NotFoundHttpException('Foto dokumentasi tidak ditemukan.');
         }
 
-        $filePath = Yii::getAlias('@webroot/' . $model->file_path);
+        $filePath = FileStorage::resolve($model->file_path);
         $model->deleted_at = date('Y-m-d H:i:s');
         $model->updated_by = (int) Yii::$app->user->id;
         $model->save(false);
 
-        if (is_file($filePath)) {
+        if ($filePath !== null && is_file($filePath)) {
             @unlink($filePath);
         }
 
         Yii::$app->session->setFlash('success', 'Foto dokumentasi berhasil dihapus.');
         return $this->redirect(['/agenda/view', 'id' => $model->agenda_id]);
+    }
+
+    /**
+     * URL ke FileController untuk menyajikan lampiran (bukan URL fisik).
+     */
+    private function fileUrl(Lampiran $model, bool $download = false): string
+    {
+        $params = ['/file/lampiran', 'id' => $model->lampiran_id];
+        if ($download) {
+            $params['download'] = 1;
+        }
+
+        return \yii\helpers\Url::to($params);
     }
 
     private function findAgenda($id): Agenda
@@ -341,6 +356,36 @@ class LampiranController extends Controller
 
         if ($file->size > 10 * 1024 * 1024) {
             return 'Ukuran file maksimal 10 MB.';
+        }
+
+        // Verifikasi tipe MIME asli (bukan sekadar ekstensi). Ini mencegah
+        // file PHP/script yang hanya diganti namanya menjadi .pdf/.docx.
+        $allowedMimes = [
+            'application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'application/zip', // docx/xlsx/pptx adalah arsip ZIP
+            'application/octet-stream', // sebagian browser mengirim ini untuk doc/xls
+        ];
+
+        $mime = null;
+        if (class_exists(\finfo::class)) {
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($file->tempName) ?: null;
+        }
+
+        if ($mime !== null && !in_array($mime, $allowedMimes, true)) {
+            return 'Jenis file tidak diizinkan (terdeteksi: ' . $mime . ').';
+        }
+
+        // Tolak file yang isinya mengandung tag pembuka PHP pada awal file.
+        $head = @file_get_contents($file->tempName, false, null, 0, 4096);
+        if (is_string($head) && (str_contains($head, '<?php') || str_contains($head, '<?='))) {
+            return 'File ditolak karena berisi kode yang tidak diizinkan.';
         }
 
         return null;

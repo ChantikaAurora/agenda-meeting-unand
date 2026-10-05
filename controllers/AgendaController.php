@@ -14,6 +14,7 @@ use yii\helpers\Url;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use app\models\DaftarHadirQuery;
+use app\services\FileStorage;
 
 class AgendaController extends Controller
 {
@@ -71,11 +72,8 @@ class AgendaController extends Controller
     public function actionView($id)
     {
         $model = $this->findModel($id);
-        $qrFile = !empty($model->qr_code_path)
-            ? Yii::getAlias('@webroot/' . $model->qr_code_path)
-            : null;
 
-        if ($qrFile === null || !is_file($qrFile)) {
+        if (empty($model->qr_code_path) || !FileStorage::exists($model->qr_code_path)) {
             $this->generateAndSaveQr($model);
         }
 
@@ -269,12 +267,9 @@ class AgendaController extends Controller
         $token = $model->generateQrToken();
         $scanUrl = Url::to(['/absensi/scan', 'token' => $token], true);
 
-        $dir = Yii::getAlias('@webroot/uploads/qrcodes');
-        if (!is_dir($dir)) {
-            FileHelper::createDirectory($dir, 0755);
-        }
+        $dir = FileStorage::dir(FileStorage::CAT_QRCODES);
 
-        $filename = $token . '.png';
+        $filename = FileStorage::randomFilename('png');
         $result = Builder::create()
             ->writer(new PngWriter())
             ->data($scanUrl)
@@ -284,14 +279,14 @@ class AgendaController extends Controller
         $result->saveToFile($dir . '/' . $filename);
 
         if (!empty($model->qr_code_path)) {
-            $oldFile = Yii::getAlias('@webroot/' . $model->qr_code_path);
-            if (is_file($oldFile)) {
+            $oldFile = FileStorage::resolve($model->qr_code_path);
+            if ($oldFile !== null && is_file($oldFile)) {
                 @unlink($oldFile);
             }
         }
 
         $model->qr_code_value = $token;
-        $model->qr_code_path = 'uploads/qrcodes/' . $filename;
+        $model->qr_code_path = FileStorage::dbPath(FileStorage::CAT_QRCODES, $filename);
         $model->save(false);
     }
 

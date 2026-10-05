@@ -17,6 +17,8 @@ use yii\web\Response;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 
+use app\services\FileStorage;
+
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
@@ -902,9 +904,12 @@ class MemberController extends Controller
         $options =
             new Options();
 
+        // isRemoteEnabled dimatikan: gambar tanda tangan sudah ditanam
+        // sebagai data URI, jadi renderer tidak perlu menarik apa pun dari
+        // jaringan. Ini mencegah SSRF/LFI lewat HTML yang dirender Dompdf.
         $options->set(
             'isRemoteEnabled',
-            true
+            false
         );
 
 
@@ -1619,11 +1624,8 @@ class MemberController extends Controller
 
 
     /**
-     * Memastikan file TTD benar-benar berada
-     * di dalam folder webroot aplikasi.
-     *
-     * Mencegah path seperti:
-     * ../../file-rahasia
+     * Memastikan file TTD benar-benar berada di dalam folder penyimpanan
+     * aplikasi (@storage) atau webroot lama, dan menolak path traversal.
      *
      * @param string $relativePath
      * @return string|null
@@ -1631,114 +1633,7 @@ class MemberController extends Controller
     private function resolveSignatureFile(
         string $relativePath
     ): ?string {
-        $relativePath =
-            trim($relativePath);
-
-
-        if ($relativePath === '') {
-            return null;
-        }
-
-
-        /*
-         * Jangan menerima URL eksternal.
-         */
-        if (
-            preg_match(
-                '#^(https?:)?//#i',
-                $relativePath
-            )
-        ) {
-            return null;
-        }
-
-
-        /*
-         * Normalisasi slash.
-         */
-        $relativePath =
-            ltrim(
-                str_replace(
-                    '\\',
-                    '/',
-                    $relativePath
-                ),
-                '/'
-            );
-
-
-        /*
-         * Tolak traversal.
-         */
-        if (
-            str_contains(
-                $relativePath,
-                '../'
-            )
-            ||
-            str_contains(
-                $relativePath,
-                '..\\'
-            )
-        ) {
-            return null;
-        }
-
-
-        $webroot =
-            realpath(
-                Yii::getAlias(
-                    '@webroot'
-                )
-            );
-
-
-        if ($webroot === false) {
-            return null;
-        }
-
-
-        $file =
-            realpath(
-                $webroot
-                . DIRECTORY_SEPARATOR
-                . $relativePath
-            );
-
-
-        if ($file === false) {
-            return null;
-        }
-
-
-        /*
-         * Pastikan file tetap berada
-         * di dalam webroot.
-         */
-        $webrootPrefix =
-            rtrim(
-                $webroot,
-                DIRECTORY_SEPARATOR
-            )
-            . DIRECTORY_SEPARATOR;
-
-
-        if (
-            !str_starts_with(
-                $file,
-                $webrootPrefix
-            )
-        ) {
-            return null;
-        }
-
-
-        if (!is_file($file)) {
-            return null;
-        }
-
-
-        return $file;
+        return FileStorage::resolve($relativePath);
     }
 
 

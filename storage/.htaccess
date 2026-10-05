@@ -1,0 +1,4 @@
+# Blokir total akses web ke folder storage (defense-in-depth).
+# Folder ini seharusnya berada di luar DocumentRoot, tapi bila karena
+# kesalahan konfigurasi ikut ter-serve, aturan ini tetap menolak semuanya.
+Require all denied

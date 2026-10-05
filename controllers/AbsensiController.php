@@ -9,9 +9,10 @@ use app\models\Absensi;
 use app\models\Agenda;
 use app\models\Member;
 use app\services\AgendaStatusResolver;
+use app\services\FileStorage;
+use app\services\RateLimiter;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
-use yii\helpers\FileHelper;
 use yii\web\Controller;
 use yii\web\Response;
 
@@ -22,6 +23,12 @@ class AbsensiController extends Controller
     private const LOOKUP_LIMIT = 8;
 
     private const LOOKUP_MIN_CHARS = 3;
+
+    /** Maksimum pencarian PII per IP dalam satu jendela waktu. */
+    private const LOOKUP_MAX_ATTEMPTS = 30;
+
+    /** Durasi jendela rate limit (detik). */
+    private const LOOKUP_WINDOW = 60;
 
     public function behaviors()
     {
@@ -243,6 +250,32 @@ class AbsensiController extends Controller
     ): array {
         Yii::$app->response->format = Response::FORMAT_JSON;
 
+        /*
+         * ============================================================
+         * RATE LIMIT
+         * ============================================================
+         *
+         * Endpoint ini mengembalikan data pribadi (nama, NIP/NIM, email,
+         * jabatan) lintas agenda hanya dengan berbekal token agenda. Tanpa
+         * pembatasan, endpoint ini bisa dipakai untuk memanen data peserta
+         * secara massal. Batasi jumlah permintaan per IP per menit.
+         */
+        $limiter = new RateLimiter(
+            'absensi-lookup:' . Yii::$app->request->userIP,
+            self::LOOKUP_MAX_ATTEMPTS,
+            self::LOOKUP_WINDOW
+        );
+
+        if (!$limiter->allow()) {
+            Yii::$app->response->statusCode = 429;
+            Yii::$app->response->headers->set('Retry-After', (string) $limiter->retryAfter());
+
+            return [
+                'items' => [],
+                'error' => 'Terlalu banyak permintaan. Silakan coba lagi sebentar lagi.',
+            ];
+        }
+
         $agenda = $this->findAgendaByToken($token);
 
         $keyword = trim($q);
@@ -346,60 +379,36 @@ class AbsensiController extends Controller
 
         /*
          * ============================================================
-         * 2. CARI RIWAYAT ABSENSI
+         * 2. PESERTA YANG DIUNDANG KE AGENDA INI
          * ============================================================
-         */
-        if (count($results) < self::LOOKUP_LIMIT) {
-            $rows = Absensi::find()
-                ->select([
-                    'nama',
-                    'tipe_identitas',
-                    'identitas_number',
-                    'jabatan',
-                    'instansi',
-                    'email',
-                ])
-                ->where([
-                    'deleted_at' => null,
-                ])
-                ->andWhere($like)
-                ->orderBy([
-                    'waktu_scan' => SORT_DESC,
-                ])
-                ->limit(self::LOOKUP_LIMIT * 2)
-                ->asArray()
-                ->all();
-
-            foreach ($rows as $row) {
-                $pushRow(
-                    $row,
-                    'riwayat_absensi'
-                );
-            }
-        }
-
-        /*
-         * ============================================================
-         * 3. MASTER MEMBER
-         * ============================================================
+         *
+         * Sebelumnya endpoint ini mencari ke SELURUH riwayat absensi dan
+         * SELURUH master member, sehingga siapa pun yang memegang token
+         * agenda bisa menyisir data pribadi seluruh universitas (nama,
+         * NIP/NIM, email). Sekarang pencarian dibatasi hanya pada peserta
+         * yang memang diundang ke agenda ini lewat tabel agenda_member.
          */
         if (count($results) < self::LOOKUP_LIMIT) {
             $rows = Member::find()
                 ->select([
-                    'nama',
-                    'tipe_identitas',
-                    'identitas_number',
-                    'jabatan',
-                    'instansi',
-                    'email',
+                    'member.nama',
+                    'member.tipe_identitas',
+                    'member.identitas_number',
+                    'member.jabatan',
+                    'member.instansi',
+                    'member.email',
                 ])
+                ->innerJoin(
+                    '{{%agenda_member}} am',
+                    'am.member_id = member.member_id AND am.agenda_id = :agendaId AND am.deleted_at IS NULL',
+                    [':agendaId' => $agenda->agenda_id]
+                )
                 ->where([
-                    'deleted_at' => null,
-                    'is_active' => 1,
+                    'member.deleted_at' => null,
                 ])
                 ->andWhere($like)
                 ->orderBy([
-                    'nama' => SORT_ASC,
+                    'member.nama' => SORT_ASC,
                 ])
                 ->limit(self::LOOKUP_LIMIT * 2)
                 ->asArray()
@@ -408,7 +417,7 @@ class AbsensiController extends Controller
             foreach ($rows as $row) {
                 $pushRow(
                     $row,
-                    'master_member'
+                    'peserta_diundang'
                 );
             }
         }
@@ -581,59 +590,43 @@ class AbsensiController extends Controller
         int $agendaId,
         string $identitasNumber
     ): string {
-        $base64 = substr(
-            $dataUrl,
-            strlen('data:image/png;base64,')
-        );
+        $prefix = 'data:image/png;base64,';
+
+        // Hanya terima data URI PNG. Tolak skema lain supaya tidak ada
+        // konten tak terduga yang ikut tersimpan.
+        if (!str_starts_with($dataUrl, $prefix)) {
+            return '';
+        }
 
         $binary = base64_decode(
-            $base64,
+            substr($dataUrl, strlen($prefix)),
             true
         );
 
-        $dir = Yii::getAlias(
-            '@webroot/uploads/signatures/'
-            . $agendaId
-        );
-
-        if (!is_dir($dir)) {
-            FileHelper::createDirectory(
-                $dir,
-                0755
-            );
+        if ($binary === false || $binary === '') {
+            return '';
         }
 
-        $safeIdentity = preg_replace(
-            '/[^A-Za-z0-9_-]/',
-            '_',
-            $identitasNumber
-        );
+        // Batasi ukuran gambar tanda tangan (maks ~2 MB) untuk mencegah
+        // penyalahgunaan penyimpanan.
+        if (strlen($binary) > 2 * 1024 * 1024) {
+            return '';
+        }
 
-        $filename =
-            'ttd_'
-            . $safeIdentity
-            . '_'
-            . substr(
-                md5(
-                    $agendaId
-                    . '|'
-                    . $identitasNumber
-                ),
-                0,
-                10
-            )
-            . '.png';
+        // Pastikan yang tersimpan benar-benar PNG.
+        if (@getimagesizefromstring($binary) === false) {
+            return '';
+        }
 
-        file_put_contents(
-            $dir . '/'
-            . $filename,
-            $binary
-        );
+        $dir = FileStorage::dir(FileStorage::CAT_SIGNATURES);
 
-        return
-            'uploads/signatures/'
-            . $agendaId
-            . '/'
-            . $filename;
+        // Nama file acak tanpa nomor identitas (tidak membocorkan PII).
+        $filename = FileStorage::randomFilename('png');
+
+        if (@file_put_contents($dir . DIRECTORY_SEPARATOR . $filename, $binary) === false) {
+            return '';
+        }
+
+        return FileStorage::dbPath(FileStorage::CAT_SIGNATURES, $filename);
     }
 }

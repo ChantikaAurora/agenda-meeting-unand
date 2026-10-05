@@ -3,8 +3,10 @@
 namespace app\controllers;
 
 use app\models\Agenda;
+use Yii;
 use yii\data\ActiveDataProvider;
 use yii\data\ArrayDataProvider;
+use yii\filters\AccessControl;
 use yii\web\Controller;
 
 /**
@@ -13,6 +15,35 @@ use yii\web\Controller;
 class NotulisController extends Controller
 {
     public $layout = 'admin';
+
+    /**
+     * Sebelumnya controller ini TIDAK punya filter akses sama sekali,
+     * sehingga siapa pun -- termasuk tamu tanpa login -- bisa membuka
+     * /notulis/index dan /notulis/dashboard dan melihat seluruh daftar
+     * agenda rapat beserta status notulennya. Sekarang hanya pengguna
+     * dengan izin notulen yang boleh masuk.
+     */
+    public function behaviors(): array
+    {
+        return array_merge(parent::behaviors(), [
+            'access' => [
+                'class' => AccessControl::class,
+                'rules' => [
+                    [
+                        'allow' => true,
+                        'matchCallback' => static function (): bool {
+                            /** @var \app\models\User|null $identity */
+                            $identity = Yii::$app->user->identity;
+
+                            return $identity !== null
+                                && ($identity->role === 'notulen'
+                                    || $identity->can('manageLampiran'));
+                        },
+                    ],
+                ],
+            ],
+        ]);
+    }
 
     public function actionDashboard()
     {

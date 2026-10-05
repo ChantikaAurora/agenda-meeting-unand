@@ -106,7 +106,9 @@ class CetakController extends Controller
         $html = $this->renderPartial('undangan', ['model' => $model, 'forPdf' => true]);
 
         $options = new Options();
-        $options->set('isRemoteEnabled', true);
+        // QR code undangan ditanam sebagai data URI (lihat undangan.php),
+        // jadi tidak perlu akses jaringan. Mematikannya mencegah SSRF.
+        $options->set('isRemoteEnabled', false);
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
