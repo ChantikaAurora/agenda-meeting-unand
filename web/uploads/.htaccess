@@ -1,0 +1,16 @@
+# ============================================================
+#  web/uploads/ - FOLDER WARISAN (LEGACY), AKSES LANGSUNG DITOLAK
+# ============================================================
+#  Semua file upload/generate (tanda tangan, notulen, lampiran, QR) kini
+#  disimpan di luar webroot (`storage/`) dan disajikan lewat FileController
+#  yang memeriksa izin login + role.
+#
+#  Folder ini hanya tersisa sebagai FALLBACK file lama yang belum
+#  dipindahkan. FileStorage::resolve() membacanya langsung dari disk
+#  (bukan lewat HTTP), jadi menolak akses web di sini TIDAK merusak
+#  tampilan file -- tapi menutup celah akses langsung lewat URL tebakan.
+#
+#  Pindahkan file lama ke storage dengan:  php yii storage/migrate
+# ============================================================
+
+Require all denied

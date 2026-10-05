@@ -35,18 +35,36 @@ tests/_support/_generated
 #vagrant folder
 /.vagrant
 
-#cegah hal penting masuk ke github
-/config/db.php
+# CATATAN: config/db.php sekarang AMAN di-commit karena seluruh kredensial
+# dibaca dari environment (.env). Lihat .env.example.
 
 # runtime cache, log, & file sementara yang di-generate Yii2 (jangan pernah commit)
 /runtime
+
+# storage: file upload & generate (TTD, notulen, lampiran, QR) di luar webroot
+/storage/*
+!/storage/.htaccess
+!/storage/notulen
+!/storage/lampiran
+!/storage/signatures
+!/storage/qrcodes
+/storage/notulen/*
+!/storage/notulen/.gitignore
+/storage/lampiran/*
+!/storage/lampiran/.gitignore
+/storage/signatures/*
+!/storage/signatures/.gitignore
+/storage/qrcodes/*
+!/storage/qrcodes/.gitignore
 
 # hasil compile/publish asset Yii2, di-generate otomatis, jangan commit
 /web/assets/*
 !/web/assets/.gitkeep
 
-# file environment sensitif (kalau nanti pakai .env untuk konfigurasi)
+# file environment sensitif (jangan pernah commit)
 .env
+.env.local
+.env.prod
 
 # folder backup database manual (kalau ada)
 /backups
@@ -59,16 +77,16 @@ node_modules
 
 # entry point khusus testing, tidak perlu ikut production
 /web/index-test.php
-# file yang di-generate saat runtime (QR code & tanda tangan peserta),
-# isinya beda-beda di tiap mesin/environment dan tidak boleh ikut ke repo
-/web/uploads/qrcodes/*
-!/web/uploads/qrcodes/.gitkeep
-!/web/uploads/qrcodes/.htaccess
-/web/uploads/signatures/*
-!/web/uploads/signatures/.gitkeep
-!/web/uploads/signatures/.htaccess
 
-# file lampiran yang di-upload pengguna, jangan commit ke repo
-/web/uploads/lampiran/*
-!/web/uploads/lampiran/.gitkeep
-!/web/uploads/lampiran/.htaccess
+# ============================================================
+#  DATA PRIBADI - JANGAN PERNAH DI-COMMIT
+# ============================================================
+# Folder web/uploads/ lama hanya dipertahankan sebagai fallback untuk file
+# yang belum dipindah ke storage/. Isinya adalah data nyata peserta
+# (tanda tangan, notulen rapat) sehingga WAJIB diabaikan git. Jalankan
+# `php yii storage/migrate` untuk memindahkan file lama ke storage/.
+#
+# Semua isi diabaikan, hanya file struktur (.gitkeep/.htaccess) yang boleh ikut.
+/web/uploads/**/*
+!/web/uploads/**/.gitkeep
+!/web/uploads/**/.htaccess
