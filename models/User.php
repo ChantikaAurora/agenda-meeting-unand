@@ -2,11 +2,11 @@
 
 namespace app\models;
 
+use app\services\AgendaStatusResolver;
 use Yii;
 use yii\base\NotSupportedException;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord;
-use yii\db\Expression;
 use yii\web\IdentityInterface;
 
 /**
@@ -48,7 +48,7 @@ class User extends ActiveRecord implements IdentityInterface
                 'class' => TimestampBehavior::class,
                 'createdAtAttribute' => 'created_at',
                 'updatedAtAttribute' => 'updated_at',
-                'value' => new Expression('NOW()'),
+                'value' => fn () => AgendaStatusResolver::sekarangDb(),
             ],
         ];
     }

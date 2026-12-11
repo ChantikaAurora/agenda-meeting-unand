@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\Agenda;
+use app\services\AgendaStatusResolver;
 use app\services\StatusNotulenResolver;
 use Yii;
 use yii\data\ActiveDataProvider;
@@ -49,7 +50,7 @@ class NotulisController extends Controller
     public function actionDashboard()
     {
         $this->layout = 'notulis';
-        $today = date('Y-m-d');
+        $today = AgendaStatusResolver::tanggalHariIni();
         $agendas = Agenda::find()
             ->andWhere(['deleted_at' => null])
             ->with(['lokasi', 'lampirans'])

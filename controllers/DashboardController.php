@@ -5,6 +5,7 @@ namespace app\controllers;
 use DateTime;
 use Yii;
 use app\models\Agenda;
+use app\services\AgendaStatusResolver;
 use yii\filters\AccessControl;
 use yii\web\Controller;
 
@@ -33,7 +34,7 @@ class DashboardController extends Controller
             return $this->redirect(['/notulis/dashboard']);
         }
 
-        $today = date('Y-m-d');
+        $today = AgendaStatusResolver::tanggalHariIni();
 
         // Bulan yang ditampilkan di mini kalender bisa digeser lewat ?month=YYYY-MM.
         // Validasi format ketat dulu sebelum dipakai, supaya input URL yang aneh

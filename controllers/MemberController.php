@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\services\AgendaStatusResolver;
 use Yii;
 use app\models\Agenda;
 use app\models\Member;
@@ -638,9 +639,7 @@ class MemberController extends Controller
                 "
             >
                 Dicetak pada:
-                ' . date(
-                    'd M Y H:i'
-                ) . '
+                ' . AgendaStatusResolver::sekarangTerformat() . '
                 WIB
             </p>
         ';
@@ -938,7 +937,7 @@ class MemberController extends Controller
                 $dompdf->output(),
 
                 'daftar-hadir-peserta-'
-                . date('Y-m-d')
+                . AgendaStatusResolver::tanggalHariIni()
                 . '.pdf',
 
                 [
@@ -1135,7 +1134,7 @@ class MemberController extends Controller
         $sheet->setCellValueExplicit(
             'A3',
             'Dicetak pada: '
-            . date('d M Y H:i')
+            . AgendaStatusResolver::sekarangTerformat()
             . ' WIB',
             DataType::TYPE_STRING
         );
@@ -1577,7 +1576,7 @@ class MemberController extends Controller
 
 
         $filenameParts[] =
-            date('Ymd-His');
+            AgendaStatusResolver::sekarangTerformat('Ymd-His');
 
 
         $filename =
@@ -1821,7 +1820,7 @@ class MemberController extends Controller
 
 
         $model->deleted_at =
-            date('Y-m-d H:i:s');
+            AgendaStatusResolver::sekarangDb();
 
 
         $model->is_active = 0;

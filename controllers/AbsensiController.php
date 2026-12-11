@@ -310,7 +310,7 @@ class AbsensiController extends Controller
             255
         );
 
-        $target->waktu_scan = date('Y-m-d H:i:s');
+        $target->waktu_scan = AgendaStatusResolver::sekarangDb();
 
         /*
          * ============================================================

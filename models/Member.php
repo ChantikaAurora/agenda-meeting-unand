@@ -2,9 +2,9 @@
 
 namespace app\models;
 
+use app\services\AgendaStatusResolver;
 use Yii;
 use yii\behaviors\TimestampBehavior;
-use yii\db\Expression;
 
 /**
  * This is the model class for table "member".
@@ -24,7 +24,7 @@ class Member extends \yii\db\ActiveRecord
                 'class' => TimestampBehavior::class,
                 'createdAtAttribute' => 'created_at',
                 'updatedAtAttribute' => 'updated_at',
-                'value' => new Expression('NOW()'),
+                'value' => fn () => AgendaStatusResolver::sekarangDb(),
             ],
         ];
     }

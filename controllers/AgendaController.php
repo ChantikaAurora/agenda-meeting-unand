@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\services\AgendaStatusResolver;
 use Yii;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\PngWriter;
@@ -139,7 +140,7 @@ class AgendaController extends Controller
     public function actionDelete($id)
     {
         $model = $this->findModel($id);
-        $model->deleted_at = date('Y-m-d H:i:s');
+        $model->deleted_at = AgendaStatusResolver::sekarangDb();
         $model->save(false);
 
         Yii::$app->session->setFlash('success', 'Agenda berhasil dihapus.');
@@ -198,7 +199,7 @@ class AgendaController extends Controller
         }
 
         if ($latestLampiran !== null && $sentCount > 0) {
-            $latestLampiran->email_sent_at = date('Y-m-d H:i:s');
+            $latestLampiran->email_sent_at = AgendaStatusResolver::sekarangDb();
             $latestLampiran->email_sent_by = Yii::$app->user->id;
             $latestLampiran->save(false);
         }

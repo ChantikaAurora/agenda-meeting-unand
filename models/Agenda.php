@@ -7,7 +7,6 @@ use Yii;
 use app\services\AgendaStatusResolver;
 use yii\behaviors\BlameableBehavior;
 use yii\behaviors\TimestampBehavior;
-use yii\db\Expression;
 
 /**
  * This is the model class for table "agenda".
@@ -80,7 +79,7 @@ class Agenda extends \yii\db\ActiveRecord
                 'class' => TimestampBehavior::class,
                 'createdAtAttribute' => 'created_at',
                 'updatedAtAttribute' => 'updated_at',
-                'value' => new Expression('NOW()'),
+                'value' => fn () => AgendaStatusResolver::sekarangDb(),
             ],
 
             'blameable' => [

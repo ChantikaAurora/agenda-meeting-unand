@@ -8,6 +8,7 @@ use Yii;
 use app\models\Agenda;
 use app\models\ContactForm;
 use app\models\LoginForm;
+use app\services\AgendaStatusResolver;
 use yii\captcha\CaptchaAction;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -80,14 +81,14 @@ class SiteController extends Controller
 
         $this->view->params['publicWide'] = true;
 
-        $sekarang = date('Y-m-d H:i:s');
+        $sekarang = AgendaStatusResolver::sekarangDb();
 
         $agendas = Agenda::find()
             ->with(['lokasi', 'lokasi.unit'])
             ->andWhere(['deleted_at' => null])
             ->andWhere(['not', ['status' => Agenda::STATUS_DIBATALKAN]])
             ->andWhere(new Expression(
-                "CONCAT(tanggal, ' ', waktu_selesai) >= :sekarang",
+                AgendaStatusResolver::sqlTitikSelesai() . ' >= :sekarang',
                 [':sekarang' => $sekarang]
             ))
             ->orderBy(['tanggal' => SORT_ASC, 'waktu_mulai' => SORT_ASC])

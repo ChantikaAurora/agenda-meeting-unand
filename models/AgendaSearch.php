@@ -25,7 +25,13 @@ class AgendaSearch extends Agenda
         ];
     }
 
-    public function search(array $params): ActiveDataProvider
+    /**
+     * @param array $params parameter request (biasanya Yii::$app->request->queryParams)
+     * @param \DateTimeImmutable|null $sekarang waktu acuan; null = waktu sekarang
+     *        pada zona waktu aplikasi. Bisa diinjeksi supaya filter dan status
+     *        yang ditampilkan bisa diuji pada satu titik waktu yang sama.
+     */
+    public function search(array $params, ?\DateTimeImmutable $sekarang = null): ActiveDataProvider
     {
         $query = Agenda::find()->andWhere(['deleted_at' => null]);
 
@@ -62,32 +68,30 @@ class AgendaSearch extends Agenda
             ]);
         }
 
-        $now = date('Y-m-d H:i:s');
+        // Sumber waktu tunggal: zona waktu aplikasi (Asia/Jakarta), bukan
+        // date() mentah yang bergantung pada zona waktu PHP. Di proses
+        // CLI/cron zona waktu PHP bisa berbeda, dan filter tidak boleh ikut
+        // bergeser karenanya.
+        $now = AgendaStatusResolver::sekarangDb($sekarang);
 
         if (!empty($this->status)) {
-            $query->andWhere($this->kondisiStatus($this->status, $now));
+            $query->andWhere(AgendaStatusResolver::sqlKondisiStatus($this->status, $now));
         }
 
         if ($this->waktuFilter === 'akan_datang') {
-            $query->andWhere(new Expression("CONCAT(tanggal, ' ', waktu_selesai) >= :nowUpcoming", [':nowUpcoming' => $now]));
+            // "Akan Datang" = jadwal belum selesai, memakai titik waktu yang
+            // sama dengan resolver (detik dipotong).
+            $query->andWhere(new Expression(
+                AgendaStatusResolver::sqlTitikSelesai() . ' >= :nowUpcoming',
+                [':nowUpcoming' => $now]
+            ));
         } elseif ($this->waktuFilter === 'selesai') {
-            $query->andWhere(new Expression("CONCAT(tanggal, ' ', waktu_selesai) < :nowPast", [':nowPast' => $now]));
+            $query->andWhere(new Expression(
+                AgendaStatusResolver::sqlTitikSelesai() . ' < :nowPast',
+                [':nowPast' => $now]
+            ));
         }
 
         return $dataProvider;
-    }
-
-    private function kondisiStatus(string $status, string $now): array
-    {
-        $otomatis = ['status' => AgendaStatusResolver::STATUS_OTOMATIS];
-        $mulai = new Expression("CONCAT(tanggal, ' ', waktu_mulai)");
-        $selesai = new Expression("CONCAT(tanggal, ' ', waktu_selesai)");
-
-        return match ($status) {
-            self::STATUS_TERJADWAL => ['and', $otomatis, ['>', $mulai, $now]],
-            self::STATUS_BERLANGSUNG => ['and', $otomatis, ['<=', $mulai, $now], ['>=', $selesai, $now]],
-            self::STATUS_SELESAI => ['and', $otomatis, ['<', $selesai, $now]],
-            default => ['status' => $status],
-        };
     }
 }

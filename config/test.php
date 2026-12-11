@@ -18,6 +18,10 @@ return [
         '@storage' => dirname(__DIR__) . '/storage',
     ],
     'language' => 'en-US',
+    // Zona waktu HARUS sama dengan konfigurasi web (config/web.php). Tanpa ini
+    // test berjalan di UTC sementara produksi Asia/Jakarta, sehingga bug
+    // pergeseran waktu tidak pernah tertangkap oleh test.
+    'timeZone' => 'Asia/Jakarta',
     'components' => [
         'db' => $db,
         // RateLimiter (login & lookup absensi) memakai komponen cache.

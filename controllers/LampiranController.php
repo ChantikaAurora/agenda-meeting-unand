@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\services\AgendaStatusResolver;
 use Yii;
 use app\models\Agenda;
 use app\models\Lampiran;
@@ -254,7 +255,7 @@ class LampiranController extends Controller
         }
 
         $filePath = FileStorage::resolve($model->file_path);
-        $model->deleted_at = date('Y-m-d H:i:s');
+        $model->deleted_at = AgendaStatusResolver::sekarangDb();
         $model->updated_by = (int) Yii::$app->user->id;
         $model->save(false);
 

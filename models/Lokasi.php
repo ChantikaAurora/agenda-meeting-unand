@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\services\AgendaStatusResolver;
 use Yii;
 use yii\behaviors\TimestampBehavior;
 
@@ -33,7 +34,7 @@ class Lokasi extends \yii\db\ActiveRecord
                 'class' => TimestampBehavior::class,
                 'createdAtAttribute' => 'created_at',
                 'updatedAtAttribute' => 'updated_at',
-                'value' => new \yii\db\Expression('NOW()'),
+                'value' => fn () => AgendaStatusResolver::sekarangDb(),
             ],
         ];
     }

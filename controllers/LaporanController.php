@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\services\AgendaStatusResolver;
 use app\models\Unit;
 use Yii;
 use yii\db\Query;
@@ -103,7 +104,7 @@ class LaporanController extends Controller
             . ' s/d '
             . $this->formatTanggal($filter['tanggalSelesai']);
 
-        $tanggalCetak = date('d M Y H:i');
+        $tanggalCetak = AgendaStatusResolver::sekarangTerformat();
 
         /*
          * HTML PDF
@@ -565,7 +566,7 @@ body {
 
         return Yii::$app->response->sendContentAsFile(
             $dompdf->output(),
-            'laporan-rekapitulasi-' . date('Y-m-d') . '.pdf',
+            'laporan-rekapitulasi-' . AgendaStatusResolver::tanggalHariIni() . '.pdf',
             [
                 'mimeType' => 'application/pdf',
                 'inline' => false,
@@ -1519,7 +1520,7 @@ body {
 
         return Yii::$app->response->sendContentAsFile(
             $content,
-            'laporan-rekapitulasi-' . date('Y-m-d') . '.xlsx',
+            'laporan-rekapitulasi-' . AgendaStatusResolver::tanggalHariIni() . '.xlsx',
             [
                 'mimeType' =>
                     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -1542,13 +1543,13 @@ body {
             'tanggalMulai' =>
                 Yii::$app->request->get(
                     'tanggal_mulai',
-                    date('Y-m-01')
+                    AgendaStatusResolver::awalBulanIni()
                 ),
 
             'tanggalSelesai' =>
                 Yii::$app->request->get(
                     'tanggal_selesai',
-                    date('Y-m-t')
+                    AgendaStatusResolver::akhirBulanIni()
                 ),
 
             'unitId' =>

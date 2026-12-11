@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace app\controllers;
 
+use app\services\AgendaStatusResolver;
 use Yii;
 use app\models\Agenda;
 use app\models\AgendaMember;
@@ -166,7 +167,7 @@ class AgendaMemberController extends Controller
         }
 
         $agendaId = $model->agenda_id;
-        $model->deleted_at = date('Y-m-d H:i:s');
+        $model->deleted_at = AgendaStatusResolver::sekarangDb();
         $model->save(false);
 
         Yii::$app->session->setFlash('success', 'Undangan berhasil dihapus.');
@@ -225,7 +226,7 @@ class AgendaMemberController extends Controller
                 ->send();
 
             $agendaMember->email_status = $sent ? AgendaMember::EMAIL_TERKIRIM : AgendaMember::EMAIL_GAGAL;
-            $agendaMember->email_sent_at = date('Y-m-d H:i:s');
+            $agendaMember->email_sent_at = AgendaStatusResolver::sekarangDb();
             $agendaMember->save(false);
 
             $sent ? $sentCount++ : $failedCount++;
