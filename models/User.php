@@ -81,6 +81,23 @@ class User extends ActiveRecord implements IdentityInterface
     }
 
     /* ================= Permission) ================= */
+
+    /**
+     * Peta izin per role. Sengaja didefinisikan di satu tempat supaya
+     * controller dan view memakai sumber yang sama.
+     *
+     * Pemisahan penting:
+     *  - 'manageAgenda'  : membuat/mengubah/menghapus agenda, mengelola
+     *                      undangan, dan generate QR. Hanya Administrasi.
+     *  - 'viewAgenda'    : melihat daftar & detail agenda. Dimiliki kedua
+     *                      role supaya notulen bisa membaca konteks rapat.
+     *  - 'manageLampiran': mengunggah/mengubah notulen & dokumentasi.
+     *
+     * Notulen TIDAK diberi 'manageAgenda': tugasnya mendokumentasikan hasil
+     * rapat, bukan menjadwalkan atau mengubah agenda. Tanpa izin itu,
+     * AccessControl otomatis menolak create/update/delete/generate-qr/
+     * send-invitations untuk role notulen.
+     */
     private const ROLE_PERMISSIONS = [
         'administrasi' => [
             'manageAgenda',
@@ -91,7 +108,6 @@ class User extends ActiveRecord implements IdentityInterface
             'viewAgenda',
         ],
         'notulen' => [
-            'manageAgenda',
             'manageLampiran',
             'viewAgenda',
         ],

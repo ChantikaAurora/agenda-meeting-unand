@@ -52,14 +52,17 @@ final class UserTest extends \Codeception\Test\Unit
         verify($user->validateAuthKey('salah-sekali'))->false();
     }
 
-    public function testNotulenCanManageAgenda()
+    public function testNotulenCannotManageAgenda()
     {
         /** @var User $user */
         $user = User::findByUsername('notulen1');
 
         verify($user)->notEmpty();
-        verify($user->can('manageAgenda'))->true();
+        // Notulen hanya mendokumentasikan hasil rapat, jadi tidak boleh
+        // membuat/mengubah/menghapus agenda. Ia tetap boleh melihatnya.
+        verify($user->can('manageAgenda'))->false();
         verify($user->can('viewAgenda'))->true();
+        verify($user->can('manageLampiran'))->true();
         // Notulen bukan administrator, jadi tidak boleh mengelola unit/lokasi.
         verify($user->can('manageUnitLokasi'))->false();
     }
