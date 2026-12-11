@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\Agenda;
+use app\services\StatusNotulenResolver;
 use Yii;
 use yii\data\ActiveDataProvider;
 use yii\data\ArrayDataProvider;
@@ -147,25 +148,12 @@ class NotulisController extends Controller
 
     /**
      * Helper untuk menghitung label status notulen suatu Agenda.
+     *
+     * Logika sesungguhnya ada di StatusNotulenResolver supaya Dashboard,
+     * Daftar Agenda, dan filter memakai aturan yang sama persis.
      */
-    private function hitungStatusNotulen(Agenda $model)
+    private function hitungStatusNotulen(Agenda $model): string
     {
-        $lampirans = $model->lampirans;
-
-        if (empty($lampirans)) {
-            return 'Belum Diunggah';
-        }
-
-        $lampiranTerbaru = end($lampirans);
-
-        if ($lampiranTerbaru->status === 'draft') {
-            return 'Draft';
-        }
-
-        if (!empty($lampiranTerbaru->email_sent_at)) {
-            return 'Email Terkirim';
-        }
-
-        return 'Selesai Diunggah';
+        return StatusNotulenResolver::resolve($model);
     }
 }

@@ -1,7 +1,6 @@
 <?php
 
-use app\models\Agenda;
-use app\services\FileStorage;
+use app\services\StatusNotulenResolver;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\widgets\Pjax;
@@ -14,36 +13,6 @@ use yii\widgets\Pjax;
 $this->title = 'Daftar Agenda Rapat';
 $this->params['breadcrumbs'][] = 'Notulen';
 $this->params['breadcrumbs'][] = $this->title;
-
-function latestAvailableLampiran(Agenda $model)
-{
-    $lampirans = array_values(array_filter($model->lampirans, static function ($lampiran) {
-        return $lampiran->deleted_at === null
-            && !empty($lampiran->file_path)
-            && FileStorage::exists($lampiran->file_path);
-    }));
-
-    usort($lampirans, static function ($first, $second) {
-        return $second->lampiran_id <=> $first->lampiran_id;
-    });
-
-    return $lampirans[0] ?? null;
-}
-
-function statusNotulenBadge(Agenda $model)
-{
-    $lampiranTerbaru = latestAvailableLampiran($model);
-
-    if ($lampiranTerbaru === null) {
-        return ['label' => 'Belum Diunggah', 'color' => '#fee2e2', 'text' => '#991b1b'];
-    }
-
-    if (!empty($lampiranTerbaru->email_sent_at)) {
-        return ['label' => 'Email Terkirim', 'color' => '#dbeafe', 'text' => '#1e40af'];
-    }
-
-    return ['label' => 'Selesai Diunggah', 'color' => '#dcfce7', 'text' => '#166534'];
-}
 ?>
 <div class="nt-breadcrumb">
     <a href="<?= Html::encode(Yii::$app->urlManager->createUrl(['/notulis/dashboard'])) ?>">Dashboard</a>
@@ -60,12 +29,7 @@ function statusNotulenBadge(Agenda $model)
         'options' => ['class' => 'nt-card nt-filter-card nt-filter-form'],
     ]); ?>
 
-        <?= Html::dropDownList('status_notulen', $statusFilter, [
-            '' => 'Semua Status',
-            'Belum Diunggah' => 'Belum Diunggah',
-            'Draft' => 'Draft',
-            'Selesai Diunggah' => 'Selesai Diunggah',
-        ], [
+        <?= Html::dropDownList('status_notulen', $statusFilter, ['' => 'Semua Status'] + StatusNotulenResolver::pilihan(), [
             'class' => 'nt-filter-select',
             'onchange' => 'this.form.submit()',
         ]) ?>
@@ -88,10 +52,9 @@ function statusNotulenBadge(Agenda $model)
                     <tr><td colspan="6" class="nt-empty">Belum ada agenda yang sesuai.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($models as $index => $model):
-                    $badge = statusNotulenBadge($model);
-                    $statusClass = $badge['label'] === 'Belum Diunggah' ? 'red' : ($badge['label'] === 'Draft' ? 'gray' : ($badge['label'] === 'Email Terkirim' ? 'blue' : 'green'));
-                    $lampiran = latestAvailableLampiran($model);
-                    $hasFile = $lampiran !== null;
+                    $status = StatusNotulenResolver::resolve($model);
+                    $statusClass = StatusNotulenResolver::kelasBadge($status);
+                    $punyaBerkas = StatusNotulenResolver::punyaBerkasTerbaca($model);
                     $number = $dataProvider->pagination->offset + $index + 1;
                 ?>
                     <tr>
@@ -99,20 +62,20 @@ function statusNotulenBadge(Agenda $model)
                         <td><strong><?= Html::encode($model->pembahasan) ?></strong><small><?= Html::encode($model->createdBy->nama ?? 'Agenda Universitas') ?></small></td>
                         <td><strong><?= date('d M Y', strtotime($model->tanggal)) ?></strong><small><?= date('H:i', strtotime($model->waktu_mulai)) ?> WIB</small></td>
                         <td><?= Html::encode($model->lokasi->lokasi ?? '-') ?></td>
-                        <td><span class="nt-status <?= $statusClass ?>"><?= Html::encode($badge['label']) ?></span></td>
+                        <td><span class="nt-status <?= $statusClass ?>"><?= Html::encode($status) ?></span></td>
                         <td>
-                            <?php if ($badge['label'] === 'Belum Diunggah'): ?>
+                            <?php if ($status === StatusNotulenResolver::BELUM_DIUNGGAH): ?>
                                     <?= Html::a('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 16h2V8l3 3 1.4-1.4L12 4.2l-5.4 5.4L8 11l3-3v8zM5 20v-2h14v2H5z"/></svg>Upload Notulen', ['/lampiran/create', 'agenda_id' => $model->agenda_id, 'notulen' => 1], ['class' => 'nt-action-button primary']) ?>
-                            <?php elseif ($badge['label'] === 'Draft'): ?>
+                            <?php elseif ($status === StatusNotulenResolver::DRAFT): ?>
                                     <?= Html::a('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34 2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>Edit Notulen', ['/lampiran/update', 'agenda_id' => $model->agenda_id, 'notulen' => 1], ['class' => 'nt-action-button']) ?>
-                                <?php if ($hasFile): ?>
+                                <?php if ($punyaBerkas): ?>
                                     <?= Html::a('Lihat Berkas', ['/lampiran/index', 'agenda_id' => $model->agenda_id, 'notulen' => 1], ['class' => 'nt-action-button muted']) ?>
                                 <?php endif; ?>
                             <?php else: ?>
-                                <?php if ($hasFile): ?>
+                                <?php if ($punyaBerkas): ?>
                                     <?= Html::a('Lihat Berkas', ['/lampiran/index', 'agenda_id' => $model->agenda_id, 'notulen' => 1], ['class' => 'nt-action-button muted']) ?>
                                 <?php else: ?>
-                                    <?= Html::a('Edit Notulen', ['/lampiran/update', 'agenda_id' => $model->agenda_id, 'notulen' => 1], ['class' => 'nt-action-button']) ?>
+                                    <?= Html::a('Upload Notulen', ['/lampiran/create', 'agenda_id' => $model->agenda_id, 'notulen' => 1], ['class' => 'nt-action-button primary']) ?>
                                 <?php endif; ?>
                             <?php endif; ?>
                         </td>
