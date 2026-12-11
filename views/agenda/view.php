@@ -35,9 +35,16 @@ $statusMap = [
     ],
 ];
 
-$status = $statusMap[$model->status] ?? [
+// Status yang ditampilkan WAJIB memakai hasil hitung dari jadwal
+// ($model->statusSaatIni), bukan kolom `status` mentah di database.
+// Kolom itu bisa basi karena baru disinkronkan oleh cron, sehingga badge
+// header bisa berbeda dengan bagian lain di halaman ini yang sudah memakai
+// status hitung (lihat pengecekan QR Code di bawah). Sumber tunggalnya
+// adalah AgendaStatusResolver.
+$statusSaatIni = $model->statusSaatIni;
+$status = $statusMap[$statusSaatIni] ?? [
     'class' => '',
-    'label' => Html::encode($model->status)
+    'label' => Html::encode($statusSaatIni)
 ];
 
 $unitName = $model->lokasi->unit->nama_unit ?? '-';
